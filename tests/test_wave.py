@@ -13,7 +13,7 @@ from pxr import Usd, UsdGeom, Gf, Sdf
 import oglang as og
 
 @og.func
-def sample(f: og.array(float),
+def sample(f: og.array(dtype=float),
            x: int,
            y: int,
            width: int,
@@ -27,7 +27,7 @@ def sample(f: og.array(float),
     return s
 
 @og.func
-def laplacian(f: og.array(float),
+def laplacian(f: og.array(dtype=float),
               x: int,
               y: int,
               width: int,
@@ -39,8 +39,8 @@ def laplacian(f: og.array(float),
     return (ddx + ddy)
 
 @og.kernel
-def wave_displace(hcurrent: og.array(float),
-                  hprevious: og.array(float),
+def wave_displace(hcurrent: og.array(dtype=float),
+                  hprevious: og.array(dtype=float),
                   width: int,
                   height: int,
                   center_x: float,
@@ -68,8 +68,8 @@ def wave_displace(hcurrent: og.array(float),
 
 
 @og.kernel
-def wave_solve(hprevious: og.array(float),
-               hcurrent: og.array(float),
+def wave_solve(hprevious: og.array(dtype=float),
+               hcurrent: og.array(dtype=float),
                width: int,
                height: int,
                inv_cell: float,
@@ -96,8 +96,8 @@ def wave_solve(hprevious: og.array(float),
 
 # simple kernel to apply height deltas to a vertex array
 @og.kernel
-def grid_update(heights: og.array(float),
-                vertices: og.array(og.vec3)):
+def grid_update(heights: og.array(dtype=float),
+                vertices: og.array(dtype=og.vec3)):
 
     tid = og.tid()
 
