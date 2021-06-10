@@ -14,6 +14,8 @@ import oglang.sim
 
 import render
 
+og.init()
+
 # params
 sim_width = 64
 sim_height = 32
