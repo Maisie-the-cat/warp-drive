@@ -4,8 +4,8 @@ Cloth simulation node
 """
 
 import omni.graph.core as og
-from contextlib import suppress
-from inspect import getfullargspec
+import sys
+import traceback
 class OgnClothDatabase(og.Database):
     """Helper class providing simplified access to data on nodes of type omni.warp.OgnCloth
 
@@ -40,36 +40,34 @@ class OgnClothDatabase(og.Database):
     """
     # This is an internal object that provides per-class storage of a per-node data dictionary
     PER_NODE_DATA = {}
-
     # This is an internal object that describes unchanging attributes in a generic way
     # The values in this list are in no particular order, as a per-attribute tuple
     #     Name, Type, ExtendedTypeIndex, UiName, Description, Metadata, Is_Required, DefaultValue
     # You should not need to access any of this data directly, use the defined database interfaces
     INTERFACE = og.Database._get_interface([
-        ('inputs:cloth_indices', 'int[]', 0, None, 'Particle indices', {}, True, []),
-        ('inputs:cloth_positions', 'point3f[]', 0, None, 'Particle positions', {}, True, []),
-        ('inputs:cloth_transform', 'frame4d', 0, None, 'Local to World transform for cloth vertices', {}, True, [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]),
-        ('inputs:collider_indices', 'int[]', 0, None, 'Collision indices', {}, True, []),
-        ('inputs:collider_offset', 'float', 0, None, '', {}, True, 0.01),
-        ('inputs:collider_positions', 'point3f[]', 0, None, 'Collision positions', {}, True, []),
-        ('inputs:collider_transform', 'frame4d', 0, None, 'Local to world transform for collider vertices', {}, True, [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]),
-        ('inputs:density', 'float', 0, None, '', {}, True, 100.0),
-        ('inputs:gravity', 'vector3f', 0, None, '', {}, True, [0.0, -9.8, 0.0]),
-        ('inputs:ground', 'bool', 0, None, '', {}, True, False),
-        ('inputs:ground_plane', 'vector3f', 0, None, '', {}, True, [0.0, 1.0, 0.0]),
-        ('inputs:k_contact_damp', 'float', 0, None, '', {}, True, 100.0),
-        ('inputs:k_contact_elastic', 'float', 0, None, '', {}, True, 5000.0),
-        ('inputs:k_contact_friction', 'float', 0, None, '', {}, True, 2000.0),
-        ('inputs:k_contact_mu', 'float', 0, None, '', {}, True, 0.75),
-        ('inputs:k_edge_bend', 'float', 0, None, '', {}, True, 1.0),
-        ('inputs:k_edge_damp', 'float', 0, None, '', {}, True, 0.0),
-        ('inputs:k_tri_area', 'float', 0, None, '', {}, True, 1000.0),
-        ('inputs:k_tri_damp', 'float', 0, None, '', {}, True, 10.0),
-        ('inputs:k_tri_elastic', 'float', 0, None, '', {}, True, 1000.0),
-        ('inputs:num_substeps', 'int', 0, None, '', {}, True, 32),
+        ('inputs:cloth_indices', 'int[]', 0, None, 'Particle indices', {og.MetadataKeys.DEFAULT: '[]'}, True, []),
+        ('inputs:cloth_positions', 'point3f[]', 0, None, 'Particle positions', {og.MetadataKeys.DEFAULT: '[]'}, True, []),
+        ('inputs:cloth_transform', 'frame4d', 0, None, 'Local to World transform for cloth vertices', {og.MetadataKeys.DEFAULT: '[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]'}, True, [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]),
+        ('inputs:collider_indices', 'int[]', 0, None, 'Collision indices', {og.MetadataKeys.DEFAULT: '[]'}, True, []),
+        ('inputs:collider_offset', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '0.01'}, True, 0.01),
+        ('inputs:collider_positions', 'point3f[]', 0, None, 'Collision positions', {og.MetadataKeys.DEFAULT: '[]'}, True, []),
+        ('inputs:collider_transform', 'frame4d', 0, None, 'Local to world transform for collider vertices', {og.MetadataKeys.DEFAULT: '[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]'}, True, [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]),
+        ('inputs:density', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '100.0'}, True, 100.0),
+        ('inputs:gravity', 'vector3f', 0, None, '', {og.MetadataKeys.DEFAULT: '[0.0, -9.8, 0.0]'}, True, [0.0, -9.8, 0.0]),
+        ('inputs:ground', 'bool', 0, None, '', {og.MetadataKeys.DEFAULT: 'false'}, True, False),
+        ('inputs:ground_plane', 'vector3f', 0, None, '', {og.MetadataKeys.DEFAULT: '[0.0, 1.0, 0.0]'}, True, [0.0, 1.0, 0.0]),
+        ('inputs:k_contact_damp', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '100.0'}, True, 100.0),
+        ('inputs:k_contact_elastic', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '5000.0'}, True, 5000.0),
+        ('inputs:k_contact_friction', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '2000.0'}, True, 2000.0),
+        ('inputs:k_contact_mu', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '0.75'}, True, 0.75),
+        ('inputs:k_edge_bend', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '1.0'}, True, 1.0),
+        ('inputs:k_edge_damp', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '0.0'}, True, 0.0),
+        ('inputs:k_tri_area', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '1000.0'}, True, 1000.0),
+        ('inputs:k_tri_damp', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '10.0'}, True, 10.0),
+        ('inputs:k_tri_elastic', 'float', 0, None, '', {og.MetadataKeys.DEFAULT: '1000.0'}, True, 1000.0),
+        ('inputs:num_substeps', 'int', 0, None, '', {og.MetadataKeys.DEFAULT: '32'}, True, 32),
         ('outputs:positions', 'point3f[]', 0, None, 'Particle positions', {}, True, None),
     ])
-
     @classmethod
     def _populate_role_data(cls):
         """Populate a role structure with the non-default roles on this node type"""
@@ -82,209 +80,259 @@ class OgnClothDatabase(og.Database):
         role_data.inputs.ground_plane = og.Database.ROLE_VECTOR
         role_data.outputs.positions = og.Database.ROLE_POINT
         return role_data
-
-    class ValuesForInputs:
+    class ValuesForInputs(og.DynamicAttributeAccess):
         """Helper class that creates natural hierarchical access to input attributes"""
-        def __init__(self, context_helper: og.ContextHelper, node: og.Node, attributes):
+        def __init__(self, context_helper: og.ContextHelper, node: og.Node, attributes, dynamic_attributes: og.DynamicAttributeInterface):
             """Initialize simplified access for the attribute data"""
-            self.context_helper = context_helper
-            self.node = node
-            self.attributes = attributes
-            self.setting_locked = False
+            super().__init__(context_helper, node, attributes, dynamic_attributes)
+
         @property
         def cloth_indices(self):
-            return self.context_helper.get_attr_value(self.attributes.cloth_indices)
+            return self._context_helper.get_array(self._attributes.cloth_indices)
+
         @cloth_indices.setter
         def cloth_indices(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.cloth_indices)
-            self.context_helper.set_attr_value(value, self.attributes.cloth_indices)
-            self.cloth_indices_size = self.context_helper.get_elem_count(self.attributes.cloth_indices)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.cloth_indices)
+            self._context_helper.set_attr_value(value, self._attributes.cloth_indices)
+            self.cloth_indices_size = self._context_helper.get_elem_count(self._attributes.cloth_indices)
+
         @property
         def cloth_positions(self):
-            return self.context_helper.get_attr_value(self.attributes.cloth_positions)
+            return self._context_helper.get_array(self._attributes.cloth_positions)
+
         @cloth_positions.setter
         def cloth_positions(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.cloth_positions)
-            self.context_helper.set_attr_value(value, self.attributes.cloth_positions)
-            self.cloth_positions_size = self.context_helper.get_elem_count(self.attributes.cloth_positions)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.cloth_positions)
+            self._context_helper.set_attr_value(value, self._attributes.cloth_positions)
+            self.cloth_positions_size = self._context_helper.get_elem_count(self._attributes.cloth_positions)
+
         @property
         def cloth_transform(self):
-            return self.context_helper.get_attr_value(self.attributes.cloth_transform)
+            return self._context_helper.get(self._attributes.cloth_transform)
+
         @cloth_transform.setter
         def cloth_transform(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.cloth_transform)
-            self.context_helper.set_attr_value(value, self.attributes.cloth_transform)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.cloth_transform)
+            self._context_helper.set_attr_value(value, self._attributes.cloth_transform)
+
         @property
         def collider_indices(self):
-            return self.context_helper.get_attr_value(self.attributes.collider_indices)
+            return self._context_helper.get_array(self._attributes.collider_indices)
+
         @collider_indices.setter
         def collider_indices(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.collider_indices)
-            self.context_helper.set_attr_value(value, self.attributes.collider_indices)
-            self.collider_indices_size = self.context_helper.get_elem_count(self.attributes.collider_indices)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.collider_indices)
+            self._context_helper.set_attr_value(value, self._attributes.collider_indices)
+            self.collider_indices_size = self._context_helper.get_elem_count(self._attributes.collider_indices)
+
         @property
         def collider_offset(self):
-            return self.context_helper.get_attr_value(self.attributes.collider_offset)
+            return self._context_helper.get(self._attributes.collider_offset)
+
         @collider_offset.setter
         def collider_offset(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.collider_offset)
-            self.context_helper.set_attr_value(value, self.attributes.collider_offset)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.collider_offset)
+            self._context_helper.set_attr_value(value, self._attributes.collider_offset)
+
         @property
         def collider_positions(self):
-            return self.context_helper.get_attr_value(self.attributes.collider_positions)
+            return self._context_helper.get_array(self._attributes.collider_positions)
+
         @collider_positions.setter
         def collider_positions(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.collider_positions)
-            self.context_helper.set_attr_value(value, self.attributes.collider_positions)
-            self.collider_positions_size = self.context_helper.get_elem_count(self.attributes.collider_positions)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.collider_positions)
+            self._context_helper.set_attr_value(value, self._attributes.collider_positions)
+            self.collider_positions_size = self._context_helper.get_elem_count(self._attributes.collider_positions)
+
         @property
         def collider_transform(self):
-            return self.context_helper.get_attr_value(self.attributes.collider_transform)
+            return self._context_helper.get(self._attributes.collider_transform)
+
         @collider_transform.setter
         def collider_transform(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.collider_transform)
-            self.context_helper.set_attr_value(value, self.attributes.collider_transform)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.collider_transform)
+            self._context_helper.set_attr_value(value, self._attributes.collider_transform)
+
         @property
         def density(self):
-            return self.context_helper.get_attr_value(self.attributes.density)
+            return self._context_helper.get(self._attributes.density)
+
         @density.setter
         def density(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.density)
-            self.context_helper.set_attr_value(value, self.attributes.density)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.density)
+            self._context_helper.set_attr_value(value, self._attributes.density)
+
         @property
         def gravity(self):
-            return self.context_helper.get_attr_value(self.attributes.gravity)
+            return self._context_helper.get(self._attributes.gravity)
+
         @gravity.setter
         def gravity(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.gravity)
-            self.context_helper.set_attr_value(value, self.attributes.gravity)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.gravity)
+            self._context_helper.set_attr_value(value, self._attributes.gravity)
+
         @property
         def ground(self):
-            return self.context_helper.get_attr_value(self.attributes.ground)
+            return self._context_helper.get(self._attributes.ground)
+
         @ground.setter
         def ground(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.ground)
-            self.context_helper.set_attr_value(value, self.attributes.ground)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.ground)
+            self._context_helper.set_attr_value(value, self._attributes.ground)
+
         @property
         def ground_plane(self):
-            return self.context_helper.get_attr_value(self.attributes.ground_plane)
+            return self._context_helper.get(self._attributes.ground_plane)
+
         @ground_plane.setter
         def ground_plane(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.ground_plane)
-            self.context_helper.set_attr_value(value, self.attributes.ground_plane)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.ground_plane)
+            self._context_helper.set_attr_value(value, self._attributes.ground_plane)
+
         @property
         def k_contact_damp(self):
-            return self.context_helper.get_attr_value(self.attributes.k_contact_damp)
+            return self._context_helper.get(self._attributes.k_contact_damp)
+
         @k_contact_damp.setter
         def k_contact_damp(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_contact_damp)
-            self.context_helper.set_attr_value(value, self.attributes.k_contact_damp)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_contact_damp)
+            self._context_helper.set_attr_value(value, self._attributes.k_contact_damp)
+
         @property
         def k_contact_elastic(self):
-            return self.context_helper.get_attr_value(self.attributes.k_contact_elastic)
+            return self._context_helper.get(self._attributes.k_contact_elastic)
+
         @k_contact_elastic.setter
         def k_contact_elastic(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_contact_elastic)
-            self.context_helper.set_attr_value(value, self.attributes.k_contact_elastic)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_contact_elastic)
+            self._context_helper.set_attr_value(value, self._attributes.k_contact_elastic)
+
         @property
         def k_contact_friction(self):
-            return self.context_helper.get_attr_value(self.attributes.k_contact_friction)
+            return self._context_helper.get(self._attributes.k_contact_friction)
+
         @k_contact_friction.setter
         def k_contact_friction(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_contact_friction)
-            self.context_helper.set_attr_value(value, self.attributes.k_contact_friction)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_contact_friction)
+            self._context_helper.set_attr_value(value, self._attributes.k_contact_friction)
+
         @property
         def k_contact_mu(self):
-            return self.context_helper.get_attr_value(self.attributes.k_contact_mu)
+            return self._context_helper.get(self._attributes.k_contact_mu)
+
         @k_contact_mu.setter
         def k_contact_mu(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_contact_mu)
-            self.context_helper.set_attr_value(value, self.attributes.k_contact_mu)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_contact_mu)
+            self._context_helper.set_attr_value(value, self._attributes.k_contact_mu)
+
         @property
         def k_edge_bend(self):
-            return self.context_helper.get_attr_value(self.attributes.k_edge_bend)
+            return self._context_helper.get(self._attributes.k_edge_bend)
+
         @k_edge_bend.setter
         def k_edge_bend(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_edge_bend)
-            self.context_helper.set_attr_value(value, self.attributes.k_edge_bend)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_edge_bend)
+            self._context_helper.set_attr_value(value, self._attributes.k_edge_bend)
+
         @property
         def k_edge_damp(self):
-            return self.context_helper.get_attr_value(self.attributes.k_edge_damp)
+            return self._context_helper.get(self._attributes.k_edge_damp)
+
         @k_edge_damp.setter
         def k_edge_damp(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_edge_damp)
-            self.context_helper.set_attr_value(value, self.attributes.k_edge_damp)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_edge_damp)
+            self._context_helper.set_attr_value(value, self._attributes.k_edge_damp)
+
         @property
         def k_tri_area(self):
-            return self.context_helper.get_attr_value(self.attributes.k_tri_area)
+            return self._context_helper.get(self._attributes.k_tri_area)
+
         @k_tri_area.setter
         def k_tri_area(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_tri_area)
-            self.context_helper.set_attr_value(value, self.attributes.k_tri_area)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_tri_area)
+            self._context_helper.set_attr_value(value, self._attributes.k_tri_area)
+
         @property
         def k_tri_damp(self):
-            return self.context_helper.get_attr_value(self.attributes.k_tri_damp)
+            return self._context_helper.get(self._attributes.k_tri_damp)
+
         @k_tri_damp.setter
         def k_tri_damp(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_tri_damp)
-            self.context_helper.set_attr_value(value, self.attributes.k_tri_damp)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_tri_damp)
+            self._context_helper.set_attr_value(value, self._attributes.k_tri_damp)
+
         @property
         def k_tri_elastic(self):
-            return self.context_helper.get_attr_value(self.attributes.k_tri_elastic)
+            return self._context_helper.get(self._attributes.k_tri_elastic)
+
         @k_tri_elastic.setter
         def k_tri_elastic(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.k_tri_elastic)
-            self.context_helper.set_attr_value(value, self.attributes.k_tri_elastic)
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.k_tri_elastic)
+            self._context_helper.set_attr_value(value, self._attributes.k_tri_elastic)
+
         @property
         def num_substeps(self):
-            return self.context_helper.get_attr_value(self.attributes.num_substeps)
+            return self._context_helper.get(self._attributes.num_substeps)
+
         @num_substeps.setter
         def num_substeps(self, value):
-            if self.setting_locked:
-                raise og.ReadOnlyError(self.attributes.num_substeps)
-            self.context_helper.set_attr_value(value, self.attributes.num_substeps)
-
-    class ValuesForOutputs:
+            if self._setting_locked:
+                raise og.ReadOnlyError(self._attributes.num_substeps)
+            self._context_helper.set_attr_value(value, self._attributes.num_substeps)
+    class ValuesForOutputs(og.DynamicAttributeAccess):
         """Helper class that creates natural hierarchical access to output attributes"""
-        def __init__(self, context_helper: og.ContextHelper, node: og.Node, attributes):
+        def __init__(self, context_helper: og.ContextHelper, node: og.Node, attributes, dynamic_attributes: og.DynamicAttributeInterface):
             """Initialize simplified access for the attribute data"""
-            self.context_helper = context_helper
-            self.node = node
-            self.attributes = attributes
+            super().__init__(context_helper, node, attributes, dynamic_attributes)
             self.positions_size = None
+
         @property
         def positions(self):
-            return self.context_helper.get_attr_value(self.attributes.positions,getForWrite=True,writeElemCount=self.positions_size)
+            return self._context_helper.get_array(self._attributes.positions, get_for_write=True, reserved_element_count=self.positions_size)
+
         @positions.setter
         def positions(self, value):
-            self.context_helper.set_attr_value(value, self.attributes.positions)
-            self.positions_size = self.context_helper.get_elem_count(self.attributes.positions)
+            self._context_helper.set_attr_value(value, self._attributes.positions)
+            self.positions_size = self._context_helper.get_elem_count(self._attributes.positions)
+    class ValuesForState(og.DynamicAttributeAccess):
+        """Helper class that creates natural hierarchical access to state attributes"""
+        def __init__(self, context_helper: og.ContextHelper, node: og.Node, attributes, dynamic_attributes: og.DynamicAttributeInterface):
+            """Initialize simplified access for the attribute data"""
+            super().__init__(context_helper, node, attributes, dynamic_attributes)
     def __init__(self, context_helper, node):
-        super().__init__(node)
-        self.context_helper = context_helper
-        self.inputs = OgnClothDatabase.ValuesForInputs(self.context_helper, node, self.attributes.inputs)
-        self.outputs = OgnClothDatabase.ValuesForOutputs(self.context_helper, node, self.attributes.outputs)
+        super().__init__(node, context_helper)
+        dynamic_attributes = self.dynamic_attribute_data(node, og.AttributePortType.ATTRIBUTE_PORT_TYPE_INPUT)
+        self.inputs = OgnClothDatabase.ValuesForInputs(context_helper, node, self.attributes.inputs, dynamic_attributes)
+        dynamic_attributes = self.dynamic_attribute_data(node, og.AttributePortType.ATTRIBUTE_PORT_TYPE_OUTPUT)
+        self.outputs = OgnClothDatabase.ValuesForOutputs(context_helper, node, self.attributes.outputs, dynamic_attributes)
+        dynamic_attributes = self.dynamic_attribute_data(node, og.AttributePortType.ATTRIBUTE_PORT_TYPE_STATE)
+        self.state = OgnClothDatabase.ValuesForState(context_helper, node, self.attributes.state, dynamic_attributes)
+
+    @property
+    def context(self) -> og.GraphContext:
+        return self.context_helper.context
     class abi:
+        """Class defining the ABI interface for the node type"""
         @staticmethod
         def get_node_type():
             get_node_type_function = getattr(OgnClothDatabase.NODE_TYPE_CLASS, 'get_node_type', None)
@@ -295,21 +343,23 @@ class OgnClothDatabase(og.Database):
         def compute(context_helper, node):
             db = OgnClothDatabase(context_helper, node)
             try:
+                db.inputs._setting_locked = True
                 compute_function = getattr(OgnClothDatabase.NODE_TYPE_CLASS, 'compute', None)
-                if callable(compute_function) and len(getfullargspec(compute_function).args) > 1:
+                if callable(compute_function) and compute_function.__code__.co_argcount > 1:
                     return compute_function(context_helper, node)
-                with suppress(AttributeError):
-                    db.inputs.setting_locked = True
                 return OgnClothDatabase.NODE_TYPE_CLASS.compute(db)
             except Exception as error:
-                db.log_error(f'Assertion raised in compute - {error}')
+                stack_trace = "".join(traceback.format_tb(sys.exc_info()[2].tb_next))
+                db.log_error(f'Assertion raised in compute - {error}\n{stack_trace}', add_context=False)
+            finally:
+                db.inputs._setting_locked = False
             return False
         @staticmethod
         def initialize(context_helper, node):
             OgnClothDatabase._initialize_per_node_data(node)
-            db = OgnClothDatabase(context_helper, node)
 
             # Set any default values the attributes have specified
+            db = OgnClothDatabase(context_helper, node)
             db.inputs.cloth_indices = []
             db.inputs.cloth_positions = []
             db.inputs.cloth_transform = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
@@ -353,8 +403,9 @@ class OgnClothDatabase(og.Database):
             if callable(initialize_type_function):
                 needs_initializing = initialize_type_function(node_type)
             if needs_initializing:
-                node_type.set_metadata('__extension', "omni.warp")
-                node_type.set_metadata("__description", "Cloth simulation node")
+                node_type.set_metadata(og.MetadataKeys.EXTENSION, "omni.warp")
+                node_type.set_metadata(og.MetadataKeys.DESCRIPTION, "Cloth simulation node")
+                node_type.set_metadata(og.MetadataKeys.LANGUAGE, "Python")
                 OgnClothDatabase.INTERFACE.add_to_node_type(node_type)
                 node_type.set_has_state(True)
         @staticmethod
@@ -366,4 +417,7 @@ class OgnClothDatabase(og.Database):
     @staticmethod
     def register(node_type_class):
         OgnClothDatabase.NODE_TYPE_CLASS = node_type_class
-        og.register_node(OgnClothDatabase.abi, 1)
+        og.register_node_type(OgnClothDatabase.abi, 1)
+    @staticmethod
+    def deregister():
+        og.deregister_node_type("omni.warp.OgnCloth")
