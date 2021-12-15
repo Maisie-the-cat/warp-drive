@@ -18,7 +18,7 @@ class Robot:
 
     frame_dt = 1.0/60.0
 
-    episode_duration = 2.0      # seconds
+    episode_duration = 5.0      # seconds
     episode_frames = int(episode_duration/frame_dt)
 
     sim_substeps = 10
@@ -47,9 +47,9 @@ class Robot:
                 armature=0.1,
                 contact_ke=1.e+4,
                 contact_kd=1.e+2,
-                contact_kf=1.e+2,
-                contact_mu=0.75,
-                limit_ke=1.e+3,
+                contact_kf=1.e+4,
+                contact_mu=1.0,
+                limit_ke=1.e+4,
                 limit_kd=1.e+1)
 
             coord_count = 15
