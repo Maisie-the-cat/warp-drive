@@ -6,19 +6,11 @@
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
 # include parent path
-import os
-import sys
 import numpy as np
 import math
-import ctypes
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-import unittest
-import test_base
 
 import warp as wp
-import warp.render
+from warp.tests.test_base import *
 
 np.random.seed(42)
 
@@ -166,34 +158,34 @@ def particle_grid(dim_x, dim_y, dim_z, lower, radius, jitter):
 
 # triangulate a list of polygon face indices
 def triangulate(face_counts, face_indices):
-    num_tris = np.sum(np.subtract(mesh_counts, 2))
+    num_tris = np.sum(np.subtract(face_counts, 2))
     num_tri_vtx = num_tris * 3
     tri_indices = np.zeros(num_tri_vtx, dtype=int)
     ctr = 0
     wedgeIdx = 0
 
-    for nb in mesh_counts:
+    for nb in face_counts:
         for i in range(nb-2):
-            tri_indices[ctr] = mesh_indices[wedgeIdx]
-            tri_indices[ctr + 1] = mesh_indices[wedgeIdx + i + 1]
-            tri_indices[ctr + 2] = mesh_indices[wedgeIdx + i + 2]
+            tri_indices[ctr] = face_indices[wedgeIdx]
+            tri_indices[ctr + 1] = face_indices[wedgeIdx + i + 1]
+            tri_indices[ctr + 2] = face_indices[wedgeIdx + i + 2]
             ctr+=3
         wedgeIdx+=nb
 
     return tri_indices
 
 
-from pxr import Usd, UsdGeom, Gf, Sdf
-
-mesh = Usd.Stage.Open("./tests/assets/torus.usda")
-mesh_geom = UsdGeom.Mesh(mesh.GetPrimAtPath("/World/Torus"))
-
-mesh_counts = mesh_geom.GetFaceVertexCountsAttr().Get()
-mesh_indices = mesh_geom.GetFaceVertexIndicesAttr().Get()
-
-tri_indices = triangulate(mesh_counts, mesh_indices)
-
 def test_mesh_query_point(test, device):
+
+    from pxr import Usd, UsdGeom, Gf, Sdf
+
+    mesh = Usd.Stage.Open(os.path.abspath(os.path.join(os.path.dirname(__file__), "assets/torus.usda")))
+    mesh_geom = UsdGeom.Mesh(mesh.GetPrimAtPath("/World/Torus"))
+
+    mesh_counts = mesh_geom.GetFaceVertexCountsAttr().Get()
+    mesh_indices = mesh_geom.GetFaceVertexIndicesAttr().Get()
+
+    tri_indices = triangulate(mesh_counts, mesh_indices)
 
     mesh_points = wp.array(np.array(mesh_geom.GetPointsAttr().Get()), dtype=wp.vec3, device=device)
     mesh_indices = wp.array(np.array(tri_indices), dtype=int, device=device)
@@ -252,26 +244,31 @@ def test_mesh_query_point(test, device):
     test.assertTrue(dist_error < tolerance, f"dist_error is {dist_error} which is >= {tolerance}")
     test.assertTrue(sign_error < tolerance, f"sign_error is {sign_error} which is >= {tolerance}")
 
-    stage = warp.render.UsdRenderer("tests/outputs/test_mesh_query_point.usd")
+    # import warp.render
 
-    radius = 10.0
-    stage.begin_frame(0.0)
-    stage.render_mesh(points=mesh_points.numpy(), indices=mesh_indices.numpy(), name="mesh")
-    stage.render_points(points=inside_query, radius=radius, name="query")
-    stage.render_points(points=inside_brute, radius=radius, name="brute")
-    stage.render_points(points=query_points, radius=radius, name="all")
-    stage.end_frame()
+    # stage = warp.render.UsdRenderer("tests/outputs/test_mesh_query_point.usd")
 
-    stage.save()
+    # radius = 10.0
+    # stage.begin_frame(0.0)
+    # stage.render_mesh(points=mesh_points.numpy(), indices=mesh_indices.numpy(), name="mesh")
+    # stage.render_points(points=inside_query, radius=radius, name="query")
+    # stage.render_points(points=inside_brute, radius=radius, name="brute")
+    # stage.render_points(points=query_points, radius=radius, name="all")
+    # stage.end_frame()
 
+    # stage.save()
 
+def register(parent):
 
-devices = wp.get_devices()
+    devices = wp.get_devices()
 
-class TestTape(test_base.TestBase):
-    pass
+    class TestMeshQuery(parent):
+        pass
 
-TestTape.add_function_test("test_mesh_query_point", test_mesh_query_point, devices=devices)
+    add_function_test(TestMeshQuery, "test_mesh_query_point", test_mesh_query_point, devices=devices)
+
+    return TestMeshQuery
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

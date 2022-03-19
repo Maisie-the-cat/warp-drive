@@ -5,16 +5,10 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import unittest
-import sys
-import os
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-import warp as wp
 import numpy as np
 
-import test_base
+import warp as wp
+from warp.tests.test_base import *
 
 wp.init()
 
@@ -34,8 +28,8 @@ def compute_bounds(
     indices: wp.array(dtype=int),
     positions: wp.array(dtype=wp.vec3),
     lowers: wp.array(dtype=wp.vec3),
-    uppers: wp.array(dtype=wp.vec3),
-):
+    uppers: wp.array(dtype=wp.vec3)):
+
     tid = wp.tid()
     i = indices[tid * 3 + 0]
     j = indices[tid * 3 + 1]
@@ -57,8 +51,7 @@ def compute_num_contacts(
     lowers: wp.array(dtype=wp.vec3),
     uppers: wp.array(dtype=wp.vec3),
     mesh_id: wp.uint64,
-    counts: wp.array(dtype=int),
-):
+    counts: wp.array(dtype=int)):
 
     face_index = int(0)
     face_u = float(0.0)
@@ -210,14 +203,19 @@ def test_mesh_query_aabb_count_nonoverlap(test, device):
         test.assertTrue(c == 1)
 
 
-devices = wp.get_devices()
+def register(parent):
+        
+    devices = wp.get_devices()
 
-class TestMeshQueryAABBMethods(test_base.TestBase):
-    pass
+    class TestMeshQueryAABBMethods(parent):
+        pass
 
-TestMeshQueryAABBMethods.add_function_test("test_compute_bounds", test_compute_bounds, devices=devices)
-TestMeshQueryAABBMethods.add_function_test("test_mesh_query_aabb_count_overlap", test_mesh_query_aabb_count_overlap, devices=devices)
-TestMeshQueryAABBMethods.add_function_test("test_mesh_query_aabb_count_nonoverlap", test_mesh_query_aabb_count_nonoverlap, devices=devices)
+    add_function_test(TestMeshQueryAABBMethods, "test_compute_bounds", test_compute_bounds, devices=devices)
+    add_function_test(TestMeshQueryAABBMethods, "test_mesh_query_aabb_count_overlap", test_mesh_query_aabb_count_overlap, devices=devices)
+    add_function_test(TestMeshQueryAABBMethods, "test_mesh_query_aabb_count_nonoverlap", test_mesh_query_aabb_count_nonoverlap, devices=devices)
 
-if __name__ == '__main__':
+    return TestMeshQueryAABBMethods
+
+if __name__ == '__main__':    
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

@@ -12,12 +12,10 @@ import numpy as np
 import math
 import ctypes
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import warp as wp
+from warp.tests.test_base import *
 
 import unittest
-import test_base
 
 wp.init()
 
@@ -117,62 +115,24 @@ def test_boolean_literal():
     wp.expect_eq(r, -1.0)
 
 
+def register(parent):
 
-devices = wp.get_devices()
+    devices = wp.get_devices()
 
-class TestConditional(test_base.TestBase):
-    pass
+    class TestConditional(parent):
+        pass
 
-TestConditional.add_kernel_test(kernel=test_conditional_if_else, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_conditional_if_else_nested, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_boolean_and, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_boolean_or, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_boolean_compound, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_boolean_literal, dim=1, devices=devices)
-TestConditional.add_kernel_test(kernel=test_boolean_and, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_conditional_if_else, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_conditional_if_else_nested, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_boolean_and, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_boolean_or, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_boolean_compound, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_boolean_literal, dim=1, devices=devices)
+    add_kernel_test(TestConditional, kernel=test_boolean_and, dim=1, devices=devices)
 
-# wp.launch( 
-#     kernel=test_conditional_if_else,
-#     dim=1,
-#     inputs=[],
-#     device=device)
-
-# wp.launch(
-#     kernel=test_conditional_if_else_nested,
-#     dim=1,
-#     inputs=[],
-#     device=device)
-
-# wp.launch(
-#     kernel=test_boolean_and,
-#     dim=1,
-#     inputs=[],
-#     device=device)
-
-# wp.launch(
-#     kernel=test_boolean_or,
-#     dim=1,
-#     inputs=[],
-#     device=device)
-
-# wp.launch(
-#     kernel=test_boolean_compound,
-#     dim=1,
-#     inputs=[],
-#     device=device)    
-
-# wp.launch(
-#     kernel=test_boolean_literal,
-#     dim=1,
-#     inputs=[],
-#     device=device)
-
-
-# wp.synchronize()
-
-
-# print("passed")
+    return TestConditional
 
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

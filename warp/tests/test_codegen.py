@@ -12,12 +12,10 @@ import numpy as np
 import math
 import ctypes
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import unittest
-import test_base
 
 import warp as wp
+from warp.tests.test_base import *
 
 wp.init()
 
@@ -165,33 +163,38 @@ def test_while(n: int):
     wp.expect_eq(i, n)
 
 
-devices = wp.get_devices()
+def register(parent):
 
-class TestCodeGen(test_base.TestBase):
-    pass
+    class TestCodeGen(parent):
+        pass
 
-TestCodeGen.add_kernel_test(name="test_inplace", kernel=test_inplace, dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_rename", kernel=test_rename, dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_constant", kernel=test_constant, inputs=[1.0], dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_dynamic_for_rename", kernel=test_dynamic_for_rename, inputs=[10], dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_dynamic_for_inplace", kernel=test_dynamic_for_inplace, inputs=[10], dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_reassign", kernel=test_reassign, dim=1, devices=devices)
-TestCodeGen.add_kernel_test(name="test_dynamic_reassign", kernel=test_dynamic_reassign, inputs=[2], dim=1, devices=devices)
+    devices = wp.get_devices()
 
-TestCodeGen.add_kernel_test(name="test_range_dynamic_forward", kernel=test_range_dynamic, dim=1, inputs=[0, 4, 1], expect=[0, 1, 2, 3], devices=devices)
-TestCodeGen.add_kernel_test(name="test_range_dynamic_reverse", kernel=test_range_dynamic, dim=1, inputs=[4, 0, -1], expect=[4, 3, 2, 1], devices=devices)
-TestCodeGen.add_kernel_test(name="test_range_dynamic_foward_step", kernel=test_range_dynamic, dim=1, inputs=[0, 8, 2], expect=[0, 2, 4, 6], devices=devices)
-TestCodeGen.add_kernel_test(name="test_range_dynamic_reverse_step", kernel=test_range_dynamic, dim=1, inputs=[8, 0, -2], expect=[8, 6, 4, 2], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_inplace", kernel=test_inplace, dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_rename", kernel=test_rename, dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_constant", kernel=test_constant, inputs=[1.0], dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_dynamic_for_rename", kernel=test_dynamic_for_rename, inputs=[10], dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_dynamic_for_inplace", kernel=test_dynamic_for_inplace, inputs=[10], dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_reassign", kernel=test_reassign, dim=1, devices=devices)
+    add_kernel_test(TestCodeGen, name="test_dynamic_reassign", kernel=test_dynamic_reassign, inputs=[2], dim=1, devices=devices)
 
-TestCodeGen.add_kernel_test(name="test_range_static_sum", kernel=test_range_static_sum, dim=1, expect=[10, 10, 10], devices=devices)
-TestCodeGen.add_kernel_test(name="test_range_dynamic_sum", kernel=test_range_dynamic_sum, dim=1, inputs=[0, 10, 2], expect=[10, 10, 10, 10], devices=devices)
-TestCodeGen.add_kernel_test(name="test_range_dynamic_sum_zero", kernel=test_range_dynamic_sum, dim=1, inputs=[0, 0, 1], expect=[0, 0, 0, 0], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_forward", kernel=test_range_dynamic, dim=1, inputs=[0, 4, 1], expect=[0, 1, 2, 3], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_reverse", kernel=test_range_dynamic, dim=1, inputs=[4, 0, -1], expect=[4, 3, 2, 1], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_foward_step", kernel=test_range_dynamic, dim=1, inputs=[0, 8, 2], expect=[0, 2, 4, 6], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_reverse_step", kernel=test_range_dynamic, dim=1, inputs=[8, 0, -2], expect=[8, 6, 4, 2], devices=devices)
 
-TestCodeGen.add_kernel_test(name="test_while_zero", kernel=test_while, dim=1, inputs=[0], devices=devices)
-TestCodeGen.add_kernel_test(name="test_while_positive", kernel=test_while, dim=1, inputs=[16], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_static_sum", kernel=test_range_static_sum, dim=1, expect=[10, 10, 10], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_sum", kernel=test_range_dynamic_sum, dim=1, inputs=[0, 10, 2], expect=[10, 10, 10, 10], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_range_dynamic_sum_zero", kernel=test_range_dynamic_sum, dim=1, inputs=[0, 0, 1], expect=[0, 0, 0, 0], devices=devices)
+
+    add_kernel_test(TestCodeGen, name="test_while_zero", kernel=test_while, dim=1, inputs=[0], devices=devices)
+    add_kernel_test(TestCodeGen, name="test_while_positive", kernel=test_while, dim=1, inputs=[16], devices=devices)
+
+    return TestCodeGen
 
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)
 
 

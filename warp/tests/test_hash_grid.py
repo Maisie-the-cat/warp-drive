@@ -5,21 +5,12 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import os
-import sys
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-import warp as wp
 import numpy as np
 
-import unittest
-import test_base
+import warp as wp
+from warp.tests.test_base import *
 
 np.random.seed(532)
-
-wp.config.mode = "release"
-#wp.config.verify_cuda = True
 
 wp.init()
 
@@ -35,7 +26,6 @@ query_radius = 8.0
 
 num_runs = 4
 
-device = "cuda"
 print_enabled = False
 
 @wp.kernel
@@ -142,13 +132,17 @@ def test_hashgrid_query(test, device):
 
             print(f"Passed: {np.array_equal(counts, counts_ref)}")
 
+def register(parent):
 
-devices = wp.get_devices()
+    devices = wp.get_devices()
 
-class TestHashGrid(test_base.TestBase):
-    pass
+    class TestHashGrid(parent):
+        pass
 
-TestHashGrid.add_function_test("test_hashgrid_query", test_hashgrid_query, devices=devices)
+    add_function_test(TestHashGrid, "test_hashgrid_query", test_hashgrid_query, devices=devices)
+
+    return TestHashGrid
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

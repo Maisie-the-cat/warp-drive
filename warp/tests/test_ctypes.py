@@ -6,18 +6,13 @@
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
 # include parent path
-import os
-import sys
 import numpy as np
 import math
-import ctypes
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import warp as wp
+from warp.tests.test_base import *
 
 import unittest
-import test_base
 
 wp.init()
 
@@ -123,7 +118,7 @@ def test_scalar_array(test, device):
     scalar_list = (0.0, 1.0, 2.0)
     scalar_array = wp.array(scalar_list, device=device)
 
-    test.assert_np_equal(np.array(scalar_list), scalar_array.numpy())
+    assert_np_equal(np.array(scalar_list), scalar_array.numpy())
 
 def test_vector_array(test, device):
 
@@ -133,7 +128,7 @@ def test_vector_array(test, device):
 
     vector_array = wp.array(vector_list, dtype=wp.vec3, device=device)
 
-    test.assert_np_equal(np.array(vector_list), vector_array.numpy())
+    assert_np_equal(np.array(vector_list), vector_array.numpy())
     
 
 
@@ -273,38 +268,41 @@ def test_scalar_array_types(test, device, load, store):
         wp.launch(test_scalar_array_types_store, dim=dim, inputs=[i8, u8, i16, u16, i32, u32, i64, u64, f32, f64], device=device)
 
 
-devices = wp.get_devices()
+def register(parent):
 
-class TestCTypes(test_base.TestBase):
-    pass
+    devices = wp.get_devices()
+
+    class TestCTypes(parent):
+        pass
+
+    inputs = [wp.vec2(1.0, 2.0),
+            wp.vec3(1.0, 2.0, 3.0),
+            wp.vec4(1.0, 2.0, 3.0, 4.0),
+            wp.mat22(1.0, 2.0,
+                    3.0, 4.0),
+            wp.mat33(1.0, 2.0, 3.0,
+                    4.0, 5.0, 6.0,
+                    7.0, 8.0, 9.0),
+            wp.mat44(1.0, 2.0, 3.0, 4.0,
+                    5.0, 6.0, 7.0, 8.0,
+                    9.0, 10.0, 11.0, 12.0,
+                    13.0, 14.0, 15.0, 16.0)]
 
 
-inputs = [wp.vec2(1.0, 2.0),
-          wp.vec3(1.0, 2.0, 3.0),
-          wp.vec4(1.0, 2.0, 3.0, 4.0),
-          wp.mat22(1.0, 2.0,
-                   3.0, 4.0),
-          wp.mat33(1.0, 2.0, 3.0,
-                   4.0, 5.0, 6.0,
-                   7.0, 8.0, 9.0),
-          wp.mat44(1.0, 2.0, 3.0, 4.0,
-                   5.0, 6.0, 7.0, 8.0,
-                   9.0, 10.0, 11.0, 12.0,
-                   13.0, 14.0, 15.0, 16.0)]
+    add_kernel_test(TestCTypes, name="test_scalar_arg_types", kernel=test_scalar_arg_types, dim=1, inputs=[-64, 255, -64, 255, -64, 255, -64, 255, 3.14159, 3.14159], devices=devices)
+    add_kernel_test(TestCTypes, name="test_vector_arg_types", kernel=test_vector_arg_types, dim=1, inputs=inputs, devices=devices)
+    add_function_test(TestCTypes, "test_scalar_array_load", test_scalar_array_types, devices=devices, load=True, store=False)
+    add_function_test(TestCTypes, "test_scalar_array_store", test_scalar_array_types, devices=devices, load=False, store=True)
+    add_function_test(TestCTypes, "test_vec2_arg", test_vec2_arg, devices=devices, n=8)
+    add_function_test(TestCTypes, "test_vec2_transform", test_vec2_transform, devices=devices, n=8)
+    add_function_test(TestCTypes, "test_vec3_arg", test_vec3_arg, devices=devices, n=8)
+    add_function_test(TestCTypes, "test_vec3_transform", test_vec3_transform, devices=devices, n=8)
+    add_function_test(TestCTypes, "test_transform_multiply", test_transform_multiply, devices=devices, n=8)
+    add_function_test(TestCTypes, "test_scalar_array", test_scalar_array, devices=devices)
+    add_function_test(TestCTypes, "test_vector_array", test_vector_array, devices=devices)
 
-
-TestCTypes.add_kernel_test(name="test_scalar_arg_types", kernel=test_scalar_arg_types, dim=1, inputs=[-64, 255, -64, 255, -64, 255, -64, 255, 3.14159, 3.14159], devices=devices)
-TestCTypes.add_kernel_test(name="test_vector_arg_types", kernel=test_vector_arg_types, dim=1, inputs=inputs, devices=devices)
-TestCTypes.add_function_test("test_scalar_array_load", test_scalar_array_types, devices=devices, load=True, store=False)
-TestCTypes.add_function_test("test_scalar_array_store", test_scalar_array_types, devices=devices, load=False, store=True)
-TestCTypes.add_function_test("test_vec2_arg", test_vec2_arg, devices=devices, n=8)
-TestCTypes.add_function_test("test_vec2_transform", test_vec2_transform, devices=devices, n=8)
-TestCTypes.add_function_test("test_vec3_arg", test_vec3_arg, devices=devices, n=8)
-TestCTypes.add_function_test("test_vec3_transform", test_vec3_transform, devices=devices, n=8)
-TestCTypes.add_function_test("test_transform_multiply", test_transform_multiply, devices=devices, n=8)
-TestCTypes.add_function_test("test_scalar_array", test_scalar_array, devices=devices)
-TestCTypes.add_function_test("test_vector_array", test_vector_array, devices=devices)
-
+    return TestCTypes
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

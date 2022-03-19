@@ -6,12 +6,8 @@
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
 # include parent path
-import os
-import sys
 import numpy as np
 import math
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import torch
 

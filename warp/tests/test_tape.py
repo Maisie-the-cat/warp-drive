@@ -5,18 +5,9 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-# include parent path
-import os
-import sys
-import math
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import numpy as np
 import warp as wp
-
-import unittest
-import test_base
+from warp.tests.test_base import *
 
 wp.init()
 
@@ -78,7 +69,7 @@ def test_tape_mul_constant(test, device):
     tape.backward(grads={x: loss_grad})
 
     # grad = 2.0^iters
-    test.assert_np_equal(tape.gradients[x0].numpy(), np.ones(dim)*(2**iters))
+    assert_np_equal(tape.gradients[x0].numpy(), np.ones(dim)*(2**iters))
 
 
 def test_tape_mul_variable(test, device):
@@ -103,16 +94,16 @@ def test_tape_mul_variable(test, device):
     tape.backward(grads={z: loss_grad})
 
     # grad_x=y, grad_y=x
-    test.assert_np_equal(tape.gradients[x].numpy(), y.numpy())
-    test.assert_np_equal(tape.gradients[y].numpy(), x.numpy())
+    assert_np_equal(tape.gradients[x].numpy(), y.numpy())
+    assert_np_equal(tape.gradients[y].numpy(), x.numpy())
 
     # run backward again with different incoming gradient
     # should accumulate the same gradients again onto output
     # so gradients = 2.0*prev
     tape.backward(grads={z: loss_grad})
 
-    test.assert_np_equal(tape.gradients[x].numpy(), y.numpy()*2.0)
-    test.assert_np_equal(tape.gradients[y].numpy(), x.numpy()*2.0)
+    assert_np_equal(tape.gradients[x].numpy(), y.numpy()*2.0)
+    assert_np_equal(tape.gradients[y].numpy(), x.numpy()*2.0)
 
 
 def test_tape_dot_product(test, device):
@@ -134,18 +125,23 @@ def test_tape_dot_product(test, device):
     tape.backward(loss=z)
 
     # grad_x=y, grad_y=x
-    test.assert_np_equal(tape.gradients[x].numpy(), y.numpy())
-    test.assert_np_equal(tape.gradients[y].numpy(), x.numpy())
+    assert_np_equal(tape.gradients[x].numpy(), y.numpy())
+    assert_np_equal(tape.gradients[y].numpy(), x.numpy())
 
 
-devices = wp.get_devices()
+def register(parent):
 
-class TestTape(test_base.TestBase):
-    pass
+    devices = wp.get_devices()
 
-TestTape.add_function_test("test_tape_mul_constant", test_tape_mul_constant, devices=devices)
-TestTape.add_function_test("test_tape_mul_variable", test_tape_mul_variable, devices=devices)
-TestTape.add_function_test("test_tape_dot_product", test_tape_dot_product, devices=devices)
+    class TestTape(parent):
+        pass
+
+    add_function_test(TestTape, "test_tape_mul_constant", test_tape_mul_constant, devices=devices)
+    add_function_test(TestTape, "test_tape_mul_variable", test_tape_mul_variable, devices=devices)
+    add_function_test(TestTape, "test_tape_dot_product", test_tape_dot_product, devices=devices)
+
+    return TestTape
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

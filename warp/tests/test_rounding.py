@@ -5,16 +5,10 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import sys
-import os
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import warp as wp
-import numpy as np
+from warp.tests.test_base import *
 
-import unittest
-import test_base
+import numpy as np
 
 compare_to_numpy = False
 print_results = False
@@ -106,7 +100,7 @@ def test_rounding(test, device):
         [ -4.5, -5., -4., -4., -4., -5., -4.],
         [ -4.9, -5., -5., -4., -4., -5., -4.]], dtype=np.float32)
 
-    test.assert_np_equal(tab, golden)
+    assert_np_equal(tab, golden)
 
     if (print_results):
         np.set_printoptions(formatter={'float': lambda x: "{:6.1f}".format(x).replace(".0", ".")})
@@ -130,10 +124,15 @@ def test_rounding(test, device):
         print("----------------------------------------------")
 
 
-class TestRounding(test_base.TestBase):
-    pass
+def register(parent):
 
-TestRounding.add_function_test("test_founding", test_rounding, devices=wp.get_devices())
+    class TestRounding(parent):
+        pass
+
+    add_function_test(TestRounding, "test_rounding", test_rounding, devices=wp.get_devices())
+
+    return TestRounding
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

@@ -8,14 +8,11 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import unittest
-import test_base
+from warp.tests.test_base import *
+import warp.tests.test_compile_consts_dummy
 
 import warp as wp
-
-import test_compile_consts_dummy
 
 wp.init()
 
@@ -31,7 +28,7 @@ class Foobar:
 @wp.kernel
 def test_constants_int(a: int):
     if Foobar.ONE > 0:
-        a = 123 + Foobar.TWO + test_compile_consts_dummy.MINUS_ONE
+        a = 123 + Foobar.TWO + warp.tests.test_compile_consts_dummy.MINUS_ONE
     else:
         a = 456 + LOCAL_ONE
     expect_eq(a, 124)
@@ -45,14 +42,20 @@ def test_constants_float(x: float):
     approx_one = wp.dot(UNIT_VEC, UNIT_VEC)
     expect_near(approx_one, 1.0, 1e-6)
 
-a = 0
-x = 0.0
 
-class TestConstants(test_base.TestBase):
-    pass
+def register(parent):
 
-TestConstants.add_kernel_test(test_constants_int, dim=1, inputs=[a], devices=wp.get_devices())
-TestConstants.add_kernel_test(test_constants_float, dim=1, inputs=[x], devices=wp.get_devices())
+    class TestConstants(parent):
+        pass
+
+    a = 0
+    x = 0.0        
+
+    add_kernel_test(TestConstants, test_constants_int, dim=1, inputs=[a], devices=wp.get_devices())
+    add_kernel_test(TestConstants, test_constants_float, dim=1, inputs=[x], devices=wp.get_devices())
+
+    return TestConstants
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

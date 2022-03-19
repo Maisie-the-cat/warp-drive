@@ -5,15 +5,9 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import os
-import sys
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-import unittest
-import test_base
-
 import warp as wp
+from warp.tests.test_base import *
+
 import numpy as np
 
 wp.init()
@@ -78,36 +72,43 @@ def test_volume_sample_linear(volume: wp.uint64,
     expect_near(wp.volume_sample_world(volume, q, wp.Volume.LINEAR), expected, 2.0e-4)
 
 
-class TestVolumes(test_base.TestBase):
-    pass
-
-
 devices = wp.get_devices()
 
-volume_data = np.fromfile("tests/assets/test_grid.nvdbraw", dtype=np.byte)
+volume_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "assets/test_grid.nvdbraw"))
+volume_data = np.fromfile(volume_path, dtype=np.byte)
 volume_array = wp.array(volume_data, device="cpu")
 
 volumes = {}
 points = {}
 points_jittered = {}
-for device in devices:
-    volumes[device] = wp.Volume(volume_array.to(device))
 
-    data_np = volumes[device].array().numpy()
-    magic = ''.join([chr(x) for x in data_np[0:8]])
-    if magic != "NanoVDB0":
-        print(f"FAILED: NanoVDB signature doesn't match!\nFound \"{magic}\"")
-        sys.exit()
+def register(parent):
+        
 
-    axis = np.linspace(-11, 11, 23)
-    points_np = np.array([[x, y, z] for x in axis for y in axis for z in axis])
-    points_jittered_np = points_np + np.random.uniform(-0.5, 0.5, size=points_np.shape)
-    points[device] = wp.array(points_np, dtype=wp.vec3, device=device)
-    points_jittered[device] = wp.array(points_jittered_np, dtype=wp.vec3, device=device)
+    class TestVolumes(parent):
+        pass
 
-    TestVolumes.add_kernel_test(test_volume_lookup, dim=len(points_np), inputs=[volumes[device].id, points[device]], devices=[device])
-    TestVolumes.add_kernel_test(test_volume_sample_closest, dim=len(points), inputs=[volumes[device].id, points_jittered[device]], devices=[device])
-    TestVolumes.add_kernel_test(test_volume_sample_linear, dim=len(points), inputs=[volumes[device].id, points_jittered[device]], devices=[device])
+    for device in devices:
+        volumes[device] = wp.Volume(volume_array.to(device))
+
+        data_np = volumes[device].array().numpy()
+        magic = ''.join([chr(x) for x in data_np[0:8]])
+        if magic != "NanoVDB0":
+            print(f"FAILED: NanoVDB signature doesn't match!\nFound \"{magic}\"")
+            sys.exit()
+
+        axis = np.linspace(-11, 11, 23)
+        points_np = np.array([[x, y, z] for x in axis for y in axis for z in axis])
+        points_jittered_np = points_np + np.random.uniform(-0.5, 0.5, size=points_np.shape)
+        points[device] = wp.array(points_np, dtype=wp.vec3, device=device)
+        points_jittered[device] = wp.array(points_jittered_np, dtype=wp.vec3, device=device)
+
+        add_kernel_test(TestVolumes, test_volume_lookup, dim=len(points_np), inputs=[volumes[device].id, points[device]], devices=[device])
+        add_kernel_test(TestVolumes, test_volume_sample_closest, dim=len(points), inputs=[volumes[device].id, points_jittered[device]], devices=[device])
+        add_kernel_test(TestVolumes, test_volume_sample_linear, dim=len(points), inputs=[volumes[device].id, points_jittered[device]], devices=[device])
+
+    return TestVolumes
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

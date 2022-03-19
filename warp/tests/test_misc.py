@@ -1,3 +1,5 @@
+import time
+print(time.time())
 
 import os
 import sys
@@ -9,12 +11,20 @@ import warp as wp
 import numpy as np
 np.random.seed(532)
 
-
-
-wp.config.mode = "release"
-wp.config.verify_cuda = False
+a = np.array([1.0, 2.0, 3.0])
+print(a**2)
 
 wp.init()
+
+w = wp.array([1.0, 2.0, 3.0], dtype=float, device="cpu")
+a = np.array(w)
+print(a)
+
+from pxr import Usd, UsdGeom, Gf, Sdf
+
+print(3**1.5)
+print(10.0//3.0)
+
 
 devices = wp.get_devices()
 device = "cuda"

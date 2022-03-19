@@ -5,12 +5,10 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import unittest
-import sys
-import os
-import warp as wp
 import numpy as np
-import test_base
+
+import warp as wp
+from warp.tests.test_base import *
 
 wp.init()
 
@@ -80,13 +78,17 @@ def test_rand(test, device):
     err = np.max(np.abs(float_ab - float_ab_true))
     test.assertTrue(err < 1e-04)
 
+def register(parent):
 
-devices = wp.get_devices()
+    devices = wp.get_devices()
 
-class TestNoise(test_base.TestBase):
-    pass
+    class TestNoise(parent):
+        pass
 
-TestNoise.add_function_test("test_rand", test_rand, devices=devices)
+    add_function_test(TestNoise, "test_rand", test_rand, devices=devices)
+
+    return TestNoise
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

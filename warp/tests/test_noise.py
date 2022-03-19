@@ -5,16 +5,11 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-import unittest
-import sys
-import os
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 import warp as wp
+from warp.tests.test_base import *
+
 import numpy as np
 #import matplotlib.pyplot as plt
-import test_base
 
 wp.init()
 
@@ -64,14 +59,14 @@ def curlnoise(
 
 def test_pnoise(test, device):
     # image dim
-    W = 1024
-    H = 1024
+    W = 64
+    H = 64
     N = W * H
     seed = 42
 
     # periodic perlin noise test
-    px = 128
-    py = 512
+    px = 8
+    py = 8
 
     pixels_host = wp.zeros(N, dtype=float, device="cpu")
     pixels = wp.zeros(N, dtype=float, device=device)
@@ -96,10 +91,10 @@ def test_pnoise(test, device):
     # plt.savefig("pnoise_test.png")
 
     ### Generating pnoise_test_result_true.npy ###
-    # np.save(os.path.join(os.path.dirname(__file__), "assets/pnoise_test_result_true_NEW.npy"), img)
+    #np.save(os.path.join(os.path.dirname(__file__), "pnoise_golden.npy"), img)
 
     ### Golden image comparison ###
-    img_true = np.load(os.path.join(os.path.dirname(__file__), "assets/pnoise_test_result_true.npy"))
+    img_true = np.load(os.path.join(os.path.dirname(__file__), "assets/pnoise_golden.npy"))
     test.assertTrue(img.shape == img_true.shape)
     err = np.max(np.abs(img - img_true))
     tolerance = 1.5e-4
@@ -156,18 +151,24 @@ def test_curlnoise(test, device):
     # np.save(os.path.join(os.path.dirname(__file__), "assets/curlnoise_test_result_true_NEW.npy"), result)
 
     ### Golden image comparison ###
-    result_true = np.load(os.path.join(os.path.dirname(__file__), "assets/curlnoise_test_result_true.npy"))
+    result_true = np.load(os.path.join(os.path.dirname(__file__), "assets/curlnoise_golden.npy"))
     test.assertTrue(result.shape, result_true.shape)
     err = np.max(np.abs(result - result_true))
     test.assertTrue(err < 1e-04)
 
-devices = wp.get_devices()
+def register(parent):
 
-class TestNoise(test_base.TestBase):
-    pass
+    devices = wp.get_devices()
 
-TestNoise.add_function_test("test_pnoise", test_pnoise, devices=devices)
-TestNoise.add_function_test("test_curlnoise", test_curlnoise, devices=devices)
+    class TestNoise(parent):
+        pass
+
+    add_function_test(TestNoise, "test_pnoise", test_pnoise, devices=devices)
+    add_function_test(TestNoise, "test_curlnoise", test_curlnoise, devices=devices)
+
+    return TestNoise
+
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)

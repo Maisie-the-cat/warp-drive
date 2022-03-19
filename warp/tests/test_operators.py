@@ -5,19 +5,11 @@
 # distribution of this software and related documentation without an express
 # license agreement from NVIDIA CORPORATION is strictly prohibited.
 
-# include parent path
-import os
-import sys
 import numpy as np
 import math
-import ctypes
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-import unittest
-import test_base
 
 import warp as wp
+from warp.tests.test_base import *
 
 wp.init()
 
@@ -135,18 +127,22 @@ def test_operators_vec4():
     expect_eq(two, vec4(2.0, 2.0, 2.0, 2.0))
        
 
+def register(parent):
 
-devices = wp.get_devices()
+    devices = wp.get_devices()
 
-class TestOperators(test_base.TestBase):
-    pass
+    class TestOperators(parent):
+        pass
 
-TestOperators.add_kernel_test(test_operators_scalar_float, dim=1, devices=devices)
-TestOperators.add_kernel_test(test_operators_scalar_int, dim=1, devices=devices)
-TestOperators.add_kernel_test(test_operators_matrix_index, dim=1, devices=devices)
-TestOperators.add_kernel_test(test_operators_vector_index, dim=1, devices=devices)
-TestOperators.add_kernel_test(test_operators_vec3, dim=1, devices=devices)
-TestOperators.add_kernel_test(test_operators_vec4, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_scalar_float, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_scalar_int, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_matrix_index, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_vector_index, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_vec3, dim=1, devices=devices)
+    add_kernel_test(TestOperators, test_operators_vec4, dim=1, devices=devices)
+
+    return TestOperators
 
 if __name__ == '__main__':
+    c = register(unittest.TestCase)
     unittest.main(verbosity=2)
