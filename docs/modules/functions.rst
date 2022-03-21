@@ -136,18 +136,18 @@ Scalar Math
 
 .. function:: sinh(x: float) -> float
 
-   Return sinh of x.
+   Return the sinh of x.
 
 
 .. function:: cosh(x: float) -> float
 
-   Return cosh of x.
+   Return the cosh of x.
 
 
 .. function:: tanh(x: float) -> float
 
-   Return tanh of x.
-   
+   Return the tanh of x.
+
 
 .. function:: log(x: float) -> float
 
