@@ -9,6 +9,9 @@
 - Fix for failure to load nvrtc-builtins64_113.dll when user has a newer CUDA toolkit installed on their machine
 - Fix for conversion of Torch tensors to wp.arrays() with a vector dtype (incorrect row count)
 - Fix for `warp.dll` not found on some Windows installations
+- Fix for macOS builds on Clang 13.x
+- Fix for step-through debugging of kernels on Linux
+- Add argument type checking for user defined `@wp.func` functions
 - Add support for custom iterable types, supports ranges, hash grid, and mesh query objects
 - Add support for multi-dimensional arrays, for example use `x = array[i,j,k]` syntax to address a 3-dimensional array 
 - Add support for multi-dimensional kernel launches, use `launch(kernel, dim=(i,j,k), ...` and `i,j,k = wp.tid()` to obtain thread indices
@@ -25,14 +28,14 @@
   
 ### Warp Kit
 
-- Add Omniverse Kit menu for browsing Warp example scripts and sample scenes under `Window->Warp`
+- Add Kit menu for browsing Warp documentation and example scenes under 'Window->Warp'
 - Fix for OgnParticleSolver.py example when collider is coming from Read Prim into Bundle node
 
 ### Warp Sim
 
 - Fix for joint attachment forces
 - Fix for URDF importer and floating base support
-- Add examples showing how to use differentiable foward kinematics to solve inverse kinematics
+- Add examples showing how to use differentiable forward kinematics to solve inverse kinematics
 - Add examples for URDF cartpole and quadruped simulation
  
 ### Breaking Changes
