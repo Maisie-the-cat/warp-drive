@@ -7,7 +7,6 @@ from warp.tests.test_base import *
 np.random.seed(0)
 
 wp.init()
-wp.config.mode = "debug"
 
 
 class GemmTestbedRunner:
