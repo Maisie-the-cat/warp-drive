@@ -13,7 +13,7 @@
 #
 # This pipeline can be triggered from the main GitLab pipeline under specific
 # circumstances. See the child pipelines defined in /.gitlab-ci.yml for the
-# trigger conditions. It is not run in merge request pipelines.
+# trigger conditions. It is not automatically run in merge request pipelines.
 # ==============================================================================
 
 include: /.gitlab/ci/common.yml
@@ -35,11 +35,15 @@ stages:
 # Hide this job for now until debug aarch64 builds work
 .linux-aarch64 build:
   stage: build
-  image: urm.nvidia.com/ct-omniverse-docker-local/u18-aarch64-builder:3.2.0
+  image: ubuntu:22.04
   extends:
     - .save_warp_bin_artifact
+  before_script:
+    - echo -e "\\e[0Ksection_start:`date +%s`:install_dependencies[collapsed=true]\\r\\e[0KInstalling dependencies"
+    - apt-get update && apt-get install build-essential curl --no-install-recommends -y
+    - echo -e "\\e[0Ksection_end:`date +%s`:install_dependencies\\r\\e[0K"
   script:
-    - ./tools/ci/building/build-linux-x86_64/build.sh --debug --no-docker # We are already using the builder image
+    - ./tools/ci/building/build-linux-aarch64/build.sh --debug --no-docker # We are already using the builder image
   tags:
     - arch/arm
 
@@ -48,7 +52,7 @@ linux-x86_64 build:
   image: urm.nvidia.com/ct-omniverse-docker/centos7-gcc10-builder:3.2.0
   extends:
     - .save_warp_bin_artifact
-    - .runner-build-linux-x86_64
+    - .runner-large-build-linux-x86_64
   script:
     - ./tools/ci/building/build-linux-x86_64/build.sh --debug --no-docker # We are already using the builder image
 
@@ -194,28 +198,3 @@ create pypi wheels:
     paths:
       - "dist/"
     when: always
-
-# ==============================================================================
-# Deployment Jobs
-#
-# This section currently contains jobs that publish files to the internal
-# GitLab service.
-# ==============================================================================
-
-# Uploads the wheels to the internal GitLab package registry in the Warp project
-# See files at https://gitlab-master.nvidia.com/omniverse/warp/-/packages
-# Generated files will be in a branch/tag-specific folder
-publish wheels to gitlab package registry:
-  stage: deploy
-  needs: ["create pypi wheels"]
-  extends:
-    - .runner-utility-linux-x86_64
-  when: manual
-  before_script:
-    - apt-get update && apt-get install curl --no-install-recommends -y
-  script:
-    - |
-      for file in $(find . -name '*.whl'); do
-          filename=$(basename -- "$file")
-          curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" "https://gitlab-master.nvidia.com/api/v4/projects/${CI_PROJECT_ID}/packages/generic/warp-debug/${CI_COMMIT_REF_SLUG}/${filename}"
-      done
