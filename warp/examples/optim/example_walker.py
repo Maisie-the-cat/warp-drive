@@ -15,6 +15,11 @@
 # simulated forward in time and then evaluated based on the center of mass
 # momentum of the mesh.
 #
+# This example uses the deprecated wp.matmul() for matrix multiplication,
+# which will be removed in a future version. See the updated version of
+# this example, example_tile_walker.py, in examples/tile for the new
+# approach to GEMMs using Warp's tile API.
+#
 ###########################################################################
 
 import math
